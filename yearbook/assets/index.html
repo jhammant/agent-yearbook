@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-$DIGEST'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#c8b5ff">
+  <meta name="description" content="Your year in AI development. A local-first, interactive recap of coding sessions, agents, tokens and Git.">
+  <title>Agent Yearbook · $YEAR</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='2' y='2' width='36' height='36' rx='9' fill='%23171420'/%3E%3Cpath d='M10 12l8 8-8 8m9 0h11' stroke='%23dafa54' stroke-width='4' fill='none'/%3E%3C/svg%3E">
+  <style>$CSS</style>
+</head>
+<body>
+  <div id="shell">
+    <header>
+      <button class="brand" id="home" aria-label="Agent Yearbook, back to cover">
+        <svg aria-hidden="true" viewBox="0 0 45 42" fill="none">
+          <path d="M4 10 35 4 41 33 10 39Z" fill="var(--paper)" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>
+          <rect x="5" y="4" width="36" height="30" rx="6" fill="currentColor" transform="rotate(6 23 19)"/>
+          <path d="m14 12 6 7-7 5m10 1 8 1" stroke="var(--bg)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>Agent Yearbook
+      </button>
+      <span id="demoFlag" hidden>Demo</span>
+      <div class="actions">
+        <button class="plain" id="stats" aria-label="All stats"></button>
+        <button class="border" id="share" aria-label="Share"></button>
+      </div>
+    </header>
+    <main id="stage" tabindex="-1" aria-label="Year in review"></main>
+    <nav id="transport" aria-label="Story navigation">
+      <button id="player" class="circle" aria-label="Play story"></button>
+      <div class="position" id="position"></div>
+      <div id="timeline"></div>
+      <div class="arrows">
+        <button id="prev" class="circle" aria-label="Previous chapter"></button>
+        <button id="next" class="circle" aria-label="Next chapter"></button>
+      </div>
+    </nav>
+  </div>
+  <dialog id="popup" aria-labelledby="modalTitle">
+    <div class="modalHead">
+      <h2 id="modalTitle"></h2>
+      <button class="circle" autofocus id="dismiss" aria-label="Close"></button>
+    </div>
+    <div id="contents"></div>
+  </dialog>
+  <p class="sr" id="announce" role="status"></p>
+  <noscript>Enable JavaScript to play the yearbook. It runs entirely in this file.</noscript>
+  <script type="application/json" id="report">$DATA</script>
+  <script>$JS</script>
+  <!-- Bundled font licenses
+$LICENSES
+  -->
+</body>
+</html>
