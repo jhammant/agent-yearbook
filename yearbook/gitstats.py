@@ -191,14 +191,14 @@ def _history(repo, authors, start, end):
         if result.returncode:
             if not _git(repo, "rev-parse", "--verify", "HEAD").returncode:
                 return None, "Git histories skipped"
-            return set(), None
-        commits = set()
+            return {}, None
+        commits = {}
         for line in result.stdout.splitlines():
             sha, stamp, email, name = line.split(b"\t", 3)
             if start <= int(stamp) < end and (
                 email.lower() in selected or name.lower() in selected
             ):
-                commits.add(sha)
+                commits[sha] = int(stamp)
         return commits, None
     except (OSError, subprocess.TimeoutExpired, ValueError):
         return None, "Git histories skipped"
@@ -249,6 +249,7 @@ def scan_git(book, roots, depth, authors):
     counts = Counter()
     seen = set()
     work = []
+    days = Counter()
     scanned = 0
     with ThreadPoolExecutor(max_workers=4) as pool:
         histories = pool.map(lambda p: _history(p, selected, start, end), repos)
@@ -257,16 +258,20 @@ def scan_git(book, roots, depth, authors):
                 book.problems[problem] += 1
                 continue
             scanned += 1
-            fresh = commits - seen
+            fresh = commits.keys() - seen
             if fresh:
                 work.append((repo, sorted(fresh)))
                 seen.update(fresh)
+                for sha in fresh:
+                    day = datetime.fromtimestamp(commits[sha], book.zone).date().isoformat()
+                    days[day] += 1
         for changes, failures in pool.map(_diff, work):
             counts.update(changes)
             if failures:
                 book.problems["Commits missing line counts"] += failures
     book.git = {
         "commits": len(seen),
+        "days": dict(sorted(days.items())),
         "repositories": len(work),
         "scanned": scanned,
         **{k: counts[k] for k in ("added", "removed", "textAdded", "textRemoved")},

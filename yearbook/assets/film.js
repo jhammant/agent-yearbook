@@ -504,7 +504,7 @@ function createFilm(ctx, d, art) {
     );
   }
   function calendar() {
-    const isStreak = d.streak > 1;
+    const isStreak = !d.gitDays && d.streak > 1;
     label(n(count(isStreak ? d.streak : d.days)), mid, 392, 275, 820);
     appear(
       isStreak ? "days in a row" : d.days === 1 ? "active day" : "active days",
@@ -530,6 +530,30 @@ function createFilm(ctx, d, art) {
     }
     sparkle(912, 228, 63, cream);
     sparkle(127, 360, 42, pink, 2);
+    if (d.gitDays) {
+      banner(
+        d.agentDays
+          ? d.agentDays + " with AI · " + d.gitDays + " with Git"
+          : "Days with Git commits",
+        1170,
+        ink,
+        cream,
+        2.1,
+      );
+      const overlap = d.agentDays + d.gitDays - d.days;
+      const both = d.agentDays ? pluralize(overlap, "day") + " with both" : "";
+      const streak = d.streak > 1 ? d.streak + "-day streak" : "";
+      label(
+        [both, streak].filter(Boolean).join(" · "),
+        mid,
+        1280,
+        46,
+        915,
+        ink,
+        "Body",
+      );
+      return;
+    }
     banner(
       isStreak
         ? pluralize(d.days, "active day") + " in total"

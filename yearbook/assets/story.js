@@ -22,7 +22,14 @@ const monthNames =
   "January February March April May June July August September October November December".split(
     " ",
   );
-const dayKeys = Object.keys(t.days).sort();
+const {
+  days: calendarDays,
+  dates: dayKeys,
+  streak,
+  streakEnd,
+  agentDays,
+  gitDays,
+} = activityCalendar(report);
 const dayCount = dayKeys.length;
 const most = (list) => list.indexOf(Math.max(...list));
 const peak = most(t.hours),
@@ -60,20 +67,6 @@ let index = 0,
   playing = false,
   timer = null,
   rankingMode = "sessions";
-let streak = 0,
-  currentStreak = 0,
-  last = null,
-  streakEnd = 0;
-for (const key of dayKeys) {
-  const day = Date.parse(key);
-  currentStreak =
-    last !== null && day - last === 86400000 ? currentStreak + 1 : 1;
-  if (currentStreak > streak) {
-    streak = currentStreak;
-    streakEnd = day;
-  }
-  last = day;
-}
 const dayName = (d) =>
   new Date(d).toLocaleDateString("en-GB", {
     month: "short",
@@ -247,8 +240,10 @@ if (dayCount) {
     lemon,
     headline(num(dayCount), dayCount === 1 ? "active day" : "active days") +
       lede(streakText) +
-      `<p class="minor">Darker squares mean more recorded activity, including automated runs.</p>`,
-    wallCalendar(t.days, year),
+      (gitDays
+        ? `<p class="minor">${num(agentDays)} days with AI · ${num(gitDays)} with Git · ${num(agentDays + gitDays - dayCount)} with both. Includes automated runs and manual commits.</p>`
+        : `<p class="minor">Darker squares mean more recorded activity, including automated runs.</p>`),
+    wallCalendar(calendarDays, year),
   );
 }
 if (Math.max(...t.hours)) {
@@ -460,7 +455,7 @@ function overview() {
   ]);
   const months = t.months.map((n, i) => [monthNames[i], num(n)]);
   const activity = dayCount
-    ? `<p>${dayName(dayKeys[0])} – ${dayName(dayKeys[dayCount - 1])}, ${year}. ${num(dayCount)} active days in ${report.zone}.</p>`
+    ? `<p>${dayName(dayKeys[0])} – ${dayName(dayKeys[dayCount - 1])}, ${year}. ${num(dayCount)} active days in ${report.zone}.${gitDays ? ` ${agentDays} with AI activity, ${gitDays} with Git commits, ${agentDays + gitDays - dayCount} with both. Each date counts once.` : ""}</p>`
     : "";
   return `${demo ? "<p><b>Demo data.</b> This fictional year shows what a report can look like.</p>" : ""}
     ${activity}

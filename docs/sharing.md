@@ -18,6 +18,6 @@ The browser records the canvas and synthesized sound locally. It never requests 
 
 ## What travels
 
-The link carries the year, demo flag, main and coding sessions, subagent runs, turns, calls, token and cache totals, fixed tool names and counts, monthly activity, changes in the leading tool, peak hour and starts, active-day and streak totals, Git commits, repository count, code additions and removals. A short link stores only its lookup key and the same packed numbers. The browser shows a subset on the film.
+The link carries the year, demo flag, main and coding sessions, subagent runs, turns, calls, token and cache totals, fixed tool names and counts, monthly activity, changes in the leading tool, peak hour and starts, active-day and streak totals including the AI and Git day counts where available, Git commits, repository count, code additions and removals. A short link stores only its lookup key and the same packed numbers. The browser shows a subset on the film.
 
 Daily history, the full hourly chart, project names, paths, prompts, email addresses, code, raw model names and IDs stay out of the link. Keep the original HTML and JSON private. They contain more detail. Use the PNG options for a narrower summary.

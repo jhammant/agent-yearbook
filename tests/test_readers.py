@@ -140,6 +140,144 @@ class AgentTests(Fixture):
         self.assertEqual(t["projects"], 1)
         self.assertEqual(self.book.files["claude"], 3)
 
+    def test_claude_counts_largest_streamed_usage_in_either_order(self):
+        def chunk(rid, count):
+            return {
+                "timestamp": WHEN,
+                "sessionId": "s",
+                "type": "assistant",
+                "message": {
+                    "id": rid,
+                    "model": "claude",
+                    "usage": {
+                        "input_tokens": 5,
+                        "output_tokens": count,
+                        "cache_read_input_tokens": 20,
+                    },
+                },
+            }
+
+        self.write("s.jsonl", [chunk("a", 2), chunk("a", 70), chunk("b", 70), chunk("b", 2)])
+        scan_agent(self.book, "claude", [self.root])
+
+        total = self.total()
+        self.assertEqual((total["tokens"], total["output"], total["cached"]), (190, 140, 40))
+        self.assertEqual(total["metered"], 1)
+
+    def test_history_recovers_expired_and_resumed_dates_without_recounting(self):
+        history = self.write(
+            "history.jsonl",
+            [
+                {"sessionId": "existing", "timestamp": WHEN, "display": CANARY},
+                {"sessionId": "existing", "timestamp": "2026-05-02", "display": CANARY},
+                {"sessionId": "gone", "timestamp": "2026-05-03", "display": CANARY},
+                {"sessionId": "gone", "timestamp": "2026-05-03", "display": CANARY},
+                {"sessionId": "cmd", "timestamp": "2026-05-04", "display": "/usage"},
+                {"sessionId": "blank", "timestamp": "2026-05-05", "display": "  "},
+                {"sessionId": "past", "timestamp": "2025-05-06", "display": CANARY},
+            ],
+        )
+        stats = self.write(
+            "stats-cache.json",
+            {
+                "dailyActivity": [
+                    {"date": "2026-05-01", "messageCount": 900},
+                    {"date": "2026-05-06", "messageCount": 4},
+                    {"date": "2026-05-07", "messageCount": 0},
+                    {"date": "2025-05-06", "messageCount": 1},
+                ]
+            },
+        )
+        log = self.write(
+            "s.jsonl",
+            [
+                {
+                    "timestamp": WHEN,
+                    "type": "user",
+                    "sessionId": "existing",
+                    "message": {"content": CANARY},
+                }
+            ],
+        )
+        scan_agent(self.book, "claude", [stats, history, log])
+
+        t = self.total()
+        self.assertEqual(t["days"], {f"2026-05-0{d}": 1 for d in (1, 2, 3, 6)})
+        self.assertEqual((t["sessions"], t["turns"], t["tokens"], sum(t["hours"])), (2, 2, 0, 2))
+
+    def test_codex_history_date_uses_local_zone(self):
+        self.book = Book(2026, "Europe/London")
+        history = self.write(
+            "history.jsonl", [{"ts": "2026-05-01T23:30:00Z", "session_id": CANARY, "text": CANARY}]
+        )
+        scan_agent(self.book, "codex", [history])
+
+        self.assertEqual(self.total()["days"], {"2026-05-02": 1})
+
+    def test_optional_claude_history_index_recovers_only_missing_mains(self):
+        path = self.root / "history.db"
+        with sqlite3.connect(path) as db:
+            db.execute("CREATE TABLE sessions (sid,id,source,is_subagent)")
+            db.execute("CREATE TABLE messages (session_sid,ts,role)")
+            db.executemany(
+                "INSERT INTO sessions VALUES (?,?,?,?)",
+                [
+                    (1, CANARY, "claude", 0),
+                    (2, "agent-id", "claude", 0),
+                    (3, "x", "claude", 1),
+                    (4, "c", "codex", 0),
+                ],
+            )
+            db.executemany(
+                "INSERT INTO messages VALUES (?,?,?)", [(i, WHEN, "user") for i in range(1, 5)]
+            )
+        history = self.write(
+            "history.jsonl", [{"sessionId": CANARY, "timestamp": WHEN, "display": CANARY}]
+        )
+        scan_agent(self.book, "claude", [path, history])
+        t = self.total()
+        self.assertEqual((t["sessions"], t["agents"], t["turns"]), (1, 0, 1))
+
+    def test_cowork_reads_only_transcript_and_skips_audit_copy(self):
+        record = {
+            "timestamp": WHEN,
+            "sessionId": "s",
+            "type": "user",
+            "message": {"content": CANARY},
+        }
+        self.write("agent/.claude/projects/p/12345678-1111-2222-3333-444444444444.jsonl", [record])
+        self.write("agent/audit.jsonl", [record])
+        self.write("agent/.other/12345678-1111-2222-3333-444444444444.jsonl", [record])
+        scan_agent(self.book, "cowork", [self.root])
+
+        t = self.total()
+        self.assertEqual((t["sessions"], t["turns"], t["coding"]), (1, 1, 0))
+
+    def test_pi_and_aider_skip_empty_sessions(self):
+        self.write(
+            "pi/p.jsonl",
+            [
+                {
+                    "timestamp": WHEN,
+                    "type": "message",
+                    "message": {
+                        "role": "assistant",
+                        "usage": {"input": 10, "output": 1, "cacheRead": 20},
+                    },
+                }
+            ],
+        )
+        path = self.root / ".aider.chat.history.md"
+        path.write_text(
+            "# aider chat started at 2026-02-03 14:20:00\n> setup\n# aider chat started at 2026-02-04 07:00:00\n#### "
+            + CANARY
+        )
+        scan_agent(self.book, "aider", [path])
+        scan_agent(self.book, "pi", [self.root / "pi"])
+        t = self.total()
+        self.assertEqual((t["sessions"], t["tokens"], t["cached"]), (2, 31, 20))
+        self.assertNotIn("2026-02-03", t["days"])
+
     def test_codex_response_ids_beat_duplicate_cumulative_snapshots(self):
         meta = {"type": "session_meta", "payload": {"id": "root", "cwd": CANARY}}
         event = {"type": "event_msg", "timestamp": WHEN, "payload": {"type": "task_started"}}

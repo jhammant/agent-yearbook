@@ -11,7 +11,7 @@
 With [uv](https://docs.astral.sh/uv/) and Git installed, run this in a folder where you want to keep the report.
 
 ```bash
-uvx --python 3.14 --from git+https://github.com/jhammant/agent-yearbook@v1.1.0 agent-yearbook --open
+uvx --python 3.14 --from git+https://github.com/jhammant/agent-yearbook@v1.2.0 agent-yearbook --open
 ```
 
 Prefer a single download? Save [agent-yearbook.pyz](https://github.com/jhammant/agent-yearbook/releases/latest/download/agent-yearbook.pyz) and run it with Python 3.10 or newer. Python 3.14+ includes support for compressed Codex histories. Older interpreters can use the `zstd` command.
@@ -31,11 +31,12 @@ The default scan reads supported local histories for the current calendar year. 
 | Source | How to include it |
 | --- | --- |
 | Claude Code, Codex, Kimi Code | Discovered automatically, including supported compressed archives and subagent logs |
-| OpenCode, Gemini CLI, Copilot CLI, OpenClaw | Local SQLite or session logs |
+| OpenCode, Gemini CLI, Copilot CLI, OpenClaw, Pi | Local SQLite or session logs |
+| Claude Cowork, Aider | Local macOS Cowork transcripts and dated Aider chat history |
 | LM Studio | Local conversations with generation statistics where available |
 | ChatGPT, Claude, Open WebUI | Pass an export with `--chat` |
 | Ollama, OpenAI API, Anthropic API | Pass timestamped responses with `--events` |
-| Cursor, Aider, MLX, llama.cpp, vLLM or another tool | Convert usage into the [small event format](docs/imports.md) |
+| Cursor, MLX, llama.cpp, vLLM or another tool | Convert usage into the [small event format](docs/imports.md) |
 | Git | Pass a trusted repo or parent folder with `--git` |
 
 Read [the format and path guide](docs/imports.md) for the supported versions, fields and limitations. Your recap can only cover history that still exists. There’s no browser scraping or cloud account sync.
@@ -79,6 +80,8 @@ Use independent histories. Merging disables discovery and rejects exact duplicat
 ## What the numbers mean
 
 Sessions count main threads with activity in the selected year. Subagents are separate recorded child runs. A coding session means a thread in a coding tool or a custom event marked as coding. Automated tasks count. A single conversation may span many days.
+
+Active days combine dated AI activity and optional Git commits. A day with both counts once. The calendar shows the breakdown. Claude Code and Codex history can fill gaps after transcripts expire.
 
 Token totals use provider-reported usage, including cache reads. A source without usage records can still contribute sessions. Git additions and removals cover matching authors’ commits, including work done by hand. They cannot establish which lines came from AI.
 

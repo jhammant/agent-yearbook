@@ -134,6 +134,14 @@ def combine(reports, year, zone):
                     "textRemoved",
                 )
             }
+            if "days" in info:
+                days = {}
+                for key, value in info["days"].items():
+                    day = date.fromisoformat(key)
+                    _require(day.year == year and day.isoformat() == key and _count(value) > 0)
+                    days[key] = value
+                _require(sum(days.values()) == git["commits"])
+                git["days"] = days
             git["languages"] = _counter(info["languages"], set(CODE))
         files.update(_counter(report["files"], names))
         for label, n in report["warnings"].items():

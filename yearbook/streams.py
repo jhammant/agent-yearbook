@@ -38,7 +38,7 @@ if zstd is not None:
     BAD_DATA += (zstd.ZstdError,)
 
 
-def walk(root: Path, book: Book):
+def walk(root: Path, book: Book, *, include_claude=False):
     if root.is_symlink() or not root.exists():
         return
     if root.is_file():
@@ -49,7 +49,9 @@ def walk(root: Path, book: Book):
         book.problems["Unreadable directories"] += 1
 
     for directory, folders, names in os.walk(root, onerror=unreadable):
-        folders[:] = sorted(d for d in folders if not d.startswith("."))
+        folders[:] = sorted(
+            d for d in folders if not d.startswith(".") or (include_claude and d == ".claude")
+        )
         for name in sorted(names):
             if not name.startswith("."):
                 p = Path(directory) / name

@@ -205,6 +205,17 @@ class MergeTests(Sandbox):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 combine([single], 2026, "UTC")
 
+    def test_git_calendar_merges_once_and_rejects_invalid_dates_and_counts(self):
+        report = self.report()
+        git = sample(2026)["git"]
+        days = {"2026-03-02": git["commits"]}
+        report["git"] = {**git, "days": days}
+        self.assertEqual(combine([report], 2026, "UTC")["git"]["days"], days)
+        for bad in ({"2025-03-02": git["commits"]}, {"2026-03-02": 0}, {"2026-03-02": 1}):
+            report["git"]["days"] = bad
+            with self.assertRaises(ValueError):
+                combine([report], 2026, "UTC")
+
     def test_rejects_duplicate_and_conflicting_documents(self):
         doc = self.report()
         for values in [
@@ -266,6 +277,7 @@ class GitTests(Sandbox):
         self.assertEqual(b.git["scanned"], 2)
         self.assertEqual(b.git["repositories"], 1)
         self.assertEqual(b.git["commits"], 3)
+        self.assertEqual(b.git["days"], {"2026-03-29": 3})
         self.assertEqual((b.git["added"], b.git["removed"]), (2, 1))
         self.assertEqual(b.git["textAdded"], 4)
         self.assertEqual(b.git["languages"], {"Python": 3})

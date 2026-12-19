@@ -81,6 +81,25 @@ class SharingTests(unittest.TestCase):
         """,
         )
 
+    def test_active_days_are_a_union_and_links_only_include_counts(self):
+        b = Book(2026, "UTC")
+        b.add(b.run("claude", "a"), "2026-03-01", turns=1)
+        b.add(b.run("claude", "a"), "2026-03-02", turns=1)
+        b.git = {**sample(2026)["git"], "days": {"2026-03-02": 3, "2026-03-03": 2}}
+        self.exercise(
+            b.report(),
+            """
+           assert.deepEqual([d.days,d.agentDays,d.gitDays,d.streak],[3,2,2,3]);
+           assert(!JSON.stringify(again).includes('2026-03-01'));
+           assert.throws(()=>unpackRecap(packRecap({...d,agentDays:0})));
+           assert.throws(()=>unpackRecap(packRecap({...d,gitDays:4})));
+           delete report.git.days;
+           const old=recapOf(report);
+           assert.equal(old.days,2);
+           assert.deepEqual(unpackRecap(packRecap(old)),old);
+        """,
+        )
+
     def test_big_counts_git_only_and_single_readings(self):
         b = Book(2024, "UTC")
         b.git = sample(2024)["git"]

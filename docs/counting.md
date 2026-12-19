@@ -9,10 +9,16 @@ A main thread counts once if at least one supported activity event falls in that
 - **Coding sessions** are main threads from coding clients or custom events marked `coding`. This is a classification by source. Prompts are never sent to a classifier.
 - **Subagents** count separately identified child threads, including children with no surviving parent. A request to launch a tool does not prove a child ran.
 - **Turns** use recorded user turns, prompts or task-start events, depending on the reader. Chat exports follow the selected branch when it is available. Activity includes automated work.
-- **Active days** include observed events across main and child threads. The heatmap shades relative event volume. A dark day need not mean many hours of work. The longest streak uses consecutive calendar dates.
+- **Active days** count the union of dates with AI activity and, when enabled, dates with matching Git commits. A date with both counts once. The report, video and shared viewer show the split when commit dates are available. The streak uses the same union. Reports generated before 1.2 have no Git dates and keep their original AI-only calendar until rescanned. The heatmap shades relative event volume. A dark day need not mean many hours of work. The longest streak uses consecutive calendar dates.
 - **Tool calls** count recorded invocations, including calls that later failed. A tool that bundles several operations can count as one call. Names are mapped to broad categories, such as edits or terminal commands.
 - **Workspaces** count distinct observed directory or project identifiers within each source. A folder used in two tools counts in each. Temporary worktrees can make this figure much higher than your number of repositories.
 - **Monthly leaders** use session starts. A change in the lead appears only when different tools lead the earliest and latest untied months. Missing history can affect the result.
+
+### When transcripts have expired
+
+Claude Code and Codex can retain timestamped prompt history longer than transcripts. Agent Yearbook reads transcripts first, then checks submitted inputs by session ID. Blank and slash-prefixed history entries are skipped. A missing thread can restore a session and turns. A retained thread can only gain missing activity dates from the fallback. A supplied Claude History MCP index comes next. The local Claude daily cache can mark a day with a positive message count using its original calendar label. It cannot restore sessions or tokens. None of these sources adds usage to an already counted response.
+
+Pi uses the same message format as OpenClaw. Cowork is counted separately from coding sessions. An Aider Markdown chat contributes one session on its start date when it contains a prompt. Its Markdown does not supply exact token usage or per-turn timestamps.
 
 Open **All stats** to see which sources contributed data. The app skips missing default locations. Malformed records, unreadable files, large unrecognized records and unsupported compression produce warnings. An empty year exits with status 1. There is no silent fallback to demo data.
 
@@ -22,7 +28,7 @@ Metered runs are the main threads and child runs with positive recorded token us
 
 | Reader | Accounting |
 | --- | --- |
-| Claude Code and Anthropic usage | Sum fresh input, cache writes, cache reads and output. Repeated Claude response IDs contribute usage once. Separate tool blocks can still contribute calls. |
+| Claude Code and Anthropic usage | Sum fresh input, cache writes, cache reads and output. For a streamed Claude response the largest reported usage snapshot wins. Repeated blocks and backup copies contribute usage once. Separate tool blocks can still contribute calls. |
 | Codex | Prefer individual response usage records. For older logs use the positive changes between cumulative snapshots, starting a new segment after resets. Cache and reasoning details are already included in input and output. |
 | Kimi Code | Sum input other, input cache read, input cache creation and output. Use explicit usage records when available, otherwise step usage or older status events. Context-window occupancy is excluded. |
 | OpenCode | Count the newer message representation for migrated sessions and use legacy tables for other sessions. Include fresh input, cache reads and writes, output and separately reported reasoning. |

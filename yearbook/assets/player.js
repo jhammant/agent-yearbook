@@ -3,7 +3,7 @@ const yearbookRepo = "https://github.com/jhammant/agent-yearbook";
 const makeCommand =
   "uvx --python 3.14 --from git+" +
   yearbookRepo +
-  "@v1.1.0 agent-yearbook --open";
+  "@v1.2.0 agent-yearbook --open";
 async function loadSprite(svg) {
   const image = new Image();
   image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
@@ -29,7 +29,7 @@ function movieMarkup(d, featured = false) {
       <h3>All ${chapters.length} chapters in ${duration} seconds.</h3>
       <div class="cuts">${chapters.map((name, i) => `<button data-cut="${i}">${name}</button>`).join("")}</div>
       <div class="shareActions">
-      ${featured ? `<a class="saveFilm" download="Agent Yearbook ${d.year}.mp4" href="https://yearbook.hammantlabs.com/media/agent-yearbook.mp4">${icon("download")}Download full MP4</a>` : `<button class="saveFilm">${icon("download")}Download full video</button>`}
+      ${featured ? `<a class="saveFilm" download="Agent Yearbook ${d.year}.mp4" href="https://yearbook.hammantlabs.com/media/agent-yearbook-v2.mp4">${icon("download")}Download full MP4</a>` : `<button class="saveFilm">${icon("download")}Download full video</button>`}
       <button class="linkFilm">${icon("copy", 19)} Copy interactive link</button>
       ${share ? '<button class="sendFilm">' + icon("share", 19) + "Share link</button>" : ""}</div>
       <div class="notice" role="status"></div>

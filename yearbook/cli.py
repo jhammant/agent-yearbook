@@ -32,13 +32,21 @@ def defaults(home):
     codex = Path(os.environ.get("CODEX_HOME", home / ".codex"))
     data = Path(os.environ.get("XDG_DATA_HOME", home / ".local/share"))
     return {
-        "claude": [claude / "projects", claude / "session-backup/claude"],
-        "codex": [codex / "sessions", codex / "archived_sessions"],
+        "claude": [
+            claude / "projects",
+            claude / "session-backup/claude",
+            claude / "history.jsonl",
+            claude / "stats-cache.json",
+        ],
+        "codex": [codex / "sessions", codex / "archived_sessions", codex / "history.jsonl"],
         "kimi": [home / ".kimi-code/sessions", home / ".kimi/sessions"],
         "opencode": [data / "opencode/opencode.db"],
         "gemini": [home / ".gemini/tmp"],
         "copilot": [home / ".copilot/session-state"],
         "openclaw": [home / ".openclaw/agents"],
+        "pi": [home / ".pi/agent/sessions"],
+        "aider": [home / ".aider.chat.history.md"],
+        "cowork": [home / "Library/Application Support/Claude/local-agent-mode-sessions"],
         "lmstudio": [home / ".lmstudio/conversations"],
     }
 

@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import re
+import sqlite3
+from functools import partial
 from pathlib import Path
 
 from .book import Book, Usage, api_usage, array, number, obj
+from .history import aider, claude_index, daily_stats, input_history
 from .streams import read_file, rows, walk
 
 JSONL = (".jsonl", ".jsonl.zst", ".jsonl.gz")
@@ -15,6 +19,7 @@ class Seen:
 
     def __init__(self):
         self.keys = set()
+        self.usage_by_response = {}
 
     def duplicate(self, kind, ident):
         if not ident:
@@ -26,7 +31,7 @@ class Seen:
         return False
 
 
-def claude(path: Path, book: Book, seen: Seen):
+def claude(path: Path, book: Book, seen: Seen, *, source="claude"):
     stem = path.name.split(".jsonl")[0]
     sub = stem.startswith("agent-") or "subagents" in path.parts
 
@@ -60,11 +65,11 @@ def claude(path: Path, book: Book, seen: Seen):
         sid = r.get("sessionId") or stem
         if child:
             sid = (sid, r.get("agentId") or stem)
-        run = book.run("claude", sid, child=child, project=r.get("cwd"))
+        run = book.run(source, sid, child=child, project=r.get("cwd"))
         if kind == "user":
             book.add(run, r.get("timestamp"), turns=1)
             continue
-        # One API request can emit many assistant blocks with identical usage.
+        # Claude streams several blocks per response. The first is often partial.
         tools = [
             b.get("name")
             for b in array(content)
@@ -72,17 +77,26 @@ def claude(path: Path, book: Book, seen: Seen):
             and not seen.duplicate("tool", b.get("id"))
         ]
         response = msg.get("id") or r.get("requestId")
-        if seen.duplicate("response", response):
-            if tools:
-                book.add(run, r.get("timestamp"), tools=tools)
-        else:
-            book.add(
-                run,
-                r.get("timestamp"),
-                tools=tools,
-                model=msg.get("model"),
-                usage=api_usage(msg.get("usage")),
-            )
+        stamp = r.get("timestamp")
+        usage = api_usage(msg.get("usage"))
+        if response:
+            key = hash(str(response))
+            previous = seen.usage_by_response.get(key)
+            if previous is not None and usage.total <= previous.total:
+                if tools:
+                    book.add(run, stamp, tools=tools)
+                continue
+            when = book.moment(stamp)
+            if not when or when.year != book.year:
+                if not when:
+                    book.problems["Missing or invalid timestamps"] += 1
+                continue
+            stamp = when
+            seen.usage_by_response[key] = usage
+            if previous is not None:
+                # Only add the growth since the last high-water mark.
+                usage = usage.delta(previous)
+        book.add(run, stamp, tools=tools, model=msg.get("model"), usage=usage)
 
 
 def _codex_line(line):
@@ -277,8 +291,8 @@ def copilot(path, book, seen):
             )
 
 
-def openclaw(path, book, seen):
-    run = book.run("openclaw", path.name.split(".jsonl")[0])
+def openclaw(path, book, seen, *, source="openclaw"):
+    run = book.run(source, path.name.split(".jsonl")[0])
     for r in rows(path, book):
         if r.get("type") != "message" or seen.duplicate("message", r.get("id")):
             continue
@@ -307,13 +321,49 @@ def openclaw(path, book, seen):
             )
 
 
-READERS = {"claude": claude, "codex": codex, "kimi": kimi, "copilot": copilot, "openclaw": openclaw}
+READERS = {
+    "claude": claude,
+    "aider": aider,
+    "pi": partial(openclaw, source="pi"),
+    "cowork": partial(claude, source="cowork"),
+    "codex": codex,
+    "kimi": kimi,
+    "copilot": copilot,
+    "openclaw": openclaw,
+}
 
 
 def scan_agent(book, source, roots, progress=None):
     seen = Seen()
+    supplements = []
     for root in roots:
-        for path in walk(root, book):
+        if root.is_file():
+            if source in {"claude", "codex"} and root.name == "history.jsonl":
+                supplements.append((0, root, partial(input_history, source=source)))
+                continue
+            if source == "claude" and root.name in {"history.db", "stats-cache.json"}:
+                if root.name == "history.db":
+                    supplements.append((1, root, claude_index))
+                else:
+                    supplements.append((2, root, daily_stats))
+                continue
+        for path in walk(root, book, include_claude=source == "cowork"):
+            if source == "aider":
+                if path.name == ".aider.chat.history.md" or (root == path and path.suffix == ".md"):
+                    read_file(book, source, path, aider, seen)
+                continue
+            # Cowork also has an audit stream that mirrors the conversation.
+            if source == "cowork" and (
+                path.name == "audit.jsonl"
+                or (
+                    root != path
+                    and not re.fullmatch(
+                        r"[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}",
+                        path.name.split(".jsonl")[0],
+                    )
+                )
+            ):
+                continue
             if not path.name.endswith(JSONL):
                 continue
             if source == "kimi" and not path.name.startswith("wire.jsonl"):
@@ -332,3 +382,9 @@ def scan_agent(book, source, roots, progress=None):
             read_file(book, source, path, READERS[source], seen)
             if progress:
                 progress(source, book.files[source])
+    # Only supplement after every transcript and backup has been processed.
+    for _, path, reader in sorted(supplements, key=lambda item: item[0]):
+        try:
+            read_file(book, source, path, reader)
+        except sqlite3.Error:
+            book.problems["Unreadable or incompatible files"] += 1

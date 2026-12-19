@@ -8,14 +8,23 @@ These locations are relative to your home directory. They are local file formats
 
 | `--source` name | Default location | What the reader uses |
 | --- | --- | --- |
-| `claude` | `~/.claude/projects` and `~/.claude/session-backup/claude` | Main transcripts and agent JSONL files. Honors `CLAUDE_CONFIG_DIR`. |
-| `codex` | `~/.codex/sessions` and `~/.codex/archived_sessions` | Rollout JSONL, including Zstandard archives. Honors `CODEX_HOME`. |
+| `claude` | `~/.claude/projects` and `~/.claude/session-backup/claude` | Main transcripts and agent JSONL files. Missing history can also be recovered from `history.jsonl` and `stats-cache.json` under the same configuration directory. Honors `CLAUDE_CONFIG_DIR`. |
+| `codex` | `~/.codex/sessions` and `~/.codex/archived_sessions` | Rollout JSONL, including Zstandard archives, with `history.jsonl` for missing sessions. Honors `CODEX_HOME`. |
 | `kimi` | `~/.kimi-code/sessions` and `~/.kimi/sessions` | `wire.jsonl`, including per-agent directories, current usage records and older status updates |
 | `opencode` | `~/.local/share/opencode/opencode.db` | Read-only SQLite, classic and v2 message tables. Honors `XDG_DATA_HOME`. |
 | `lmstudio` | `~/.lmstudio/conversations` | Conversation JSON, selected versions and generation stats |
 | `gemini` | `~/.gemini/tmp` | JSON session files in `chats` folders |
 | `copilot` | `~/.copilot/session-state` | Copilot CLI `events.jsonl` |
+| `cowork` | `~/Library/Application Support/Claude/local-agent-mode-sessions` | macOS Cowork transcripts under the session’s hidden Claude projects directory. The mirrored audit stream is skipped. |
+| `pi` | `~/.pi/agent/sessions` | Pi user and assistant messages, calls and recorded token counts |
+| `aider` | `~/.aider.chat.history.md` | Dated chat blocks with at least one prompt. Pass other history files explicitly. |
 | `openclaw` | `~/.openclaw/agents` | Message JSONL under `sessions` |
+
+An optional [Claude History MCP](https://github.com/jhammant/ClaudeHistoryMCP) index can restore dates and sessions missing from both transcripts and input history. Pass the file explicitly. Only Claude main thread identifiers, timestamps and message roles are queried.
+
+```bash
+python3 -m yearbook --source claude="$HOME/.claude-history-mcp/history.db"
+```
 
 The transcript readers recognize plain, gzip and Zstandard JSONL. Use Python 3.14+ with [Zstandard support](https://docs.python.org/3.14/library/compression.zstd.html) or install the `zstd` command. Keep the original filenames and directory structures when importing archives. The app skips symlinked files and directories.
 

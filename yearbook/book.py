@@ -66,8 +66,10 @@ SOURCES = {
     "aider": "Aider",
     "continue": "Continue",
     "goose": "Goose",
+    "cowork": "Claude Cowork",
 }
 CHATS = {
+    "cowork",
     "openwebui",
     "llama.cpp",
     "mlx",

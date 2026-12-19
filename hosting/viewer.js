@@ -64,7 +64,7 @@ function displayYearbook(d) {
       .filter(([v]) => v)
       .map(([v, k]) => formatCount(v) + " " + k)
       .join(" · ")}</p>${table}
-    <p>${isExample ? "Jon’s retained agent history covers 23 March to 18 December 2026. " : ""}Sessions include automated runs. Token counts include cache reads and only cover reported usage. Git includes manual edits. <a href="${yearbookRepo}/blob/main/docs/counting.md">Counting rules</a></p></details>`,
+    <p>${isExample ? "Jon’s recap covers 2026 through 18 December, London time. " : ""}${d.gitDays ? `The calendar counts each date once. ${d.agentDays} days with AI activity, ${d.gitDays} with Git commits, ${d.agentDays + d.gitDays - d.days} with both. ` : ""}Sessions include automated runs. Token counts include cache reads and only cover reported usage. Git includes manual edits. <a href="${yearbookRepo}/blob/main/docs/counting.md">Counting rules</a></p></details>`,
   );
   mountMovie(edition, d, isExample);
   const shorten = edition.querySelector(".shorten");

@@ -1,3 +1,28 @@
+// Merge London, UTC or other local calendar labels before calculating streaks.
+function activityCalendar(raw) {
+  const days = { ...raw.total.days };
+  const git = raw.git?.days || {};
+  const agentDays = Object.keys(days).length;
+  const gitDays = Object.keys(git).length;
+  for (const [day, count] of Object.entries(git))
+    days[day] = (days[day] || 0) + count;
+  const dates = Object.keys(days).sort();
+  let streak = 0,
+    current = 0,
+    before,
+    streakEnd;
+  for (const date of dates) {
+    const day = Date.parse(date);
+    current = day - before === 86400000 ? current + 1 : 1;
+    if (current > streak) {
+      streak = current;
+      streakEnd = day;
+    }
+    before = day;
+  }
+  return { days, dates, agentDays, gitDays, streak, streakEnd };
+}
+
 // A deliberately small public model. Nothing here needs a path, a date, or a raw identifier.
 function recapOf(raw) {
   const t = raw.total;
@@ -10,16 +35,7 @@ function recapOf(raw) {
     if (leader?.months[m] && leader.months[m] !== ranked[1]?.months[m])
       leaders.push([m, raw.sources.indexOf(leader), leader.months[m]]);
   }
-  const dates = Object.keys(t.days).sort();
-  let daysInRow = 0,
-    best = 0,
-    before;
-  for (const date of dates) {
-    const day = Date.parse(date);
-    daysInRow = day - before === 86400000 ? daysInRow + 1 : 1;
-    best = Math.max(daysInRow, best);
-    before = day;
-  }
+  const { dates, streak, gitDays, agentDays } = activityCalendar(raw);
   const peakStarts = Math.max(...t.hours);
   return {
     year: raw.year,
@@ -32,7 +48,8 @@ function recapOf(raw) {
     cached: t.cached,
     turns: t.turns,
     days: dates.length,
-    streak: best,
+    streak,
+    ...(gitDays ? { agentDays, gitDays } : {}),
     months: t.months,
     peak: t.hours.indexOf(peakStarts),
     starts: peakStarts,
@@ -80,6 +97,7 @@ const sharedTools = [
   "Aider",
   "Continue",
   "Goose",
+  "Claude Cowork",
 ];
 const shareKeys =
   "year sessions coding agents tools tokens cached turns days streak peak starts commits repos added removed".split(
@@ -94,6 +112,8 @@ function packRecap(d) {
     ...d.months,
     d.leads.length,
     ...d.leads.flat(),
+    // Earlier codes have only tool triples here, so a pair is unambiguous.
+    ...(d.gitDays ? [d.agentDays, d.gitDays] : []),
     ...d.sources.flatMap(([name, runs, tokens]) => [
       sharedTools.indexOf(name),
       runs,
@@ -173,6 +193,11 @@ function unpackRecap(code) {
     take(sharedTools.length - 1),
     take(d.sessions),
   ]);
+  if (values.length % 3 === 2) {
+    d.agentDays = take(d.days);
+    d.gitDays = take(Math.min(d.days, d.commits));
+    check(d.gitDays > 0 && d.agentDays + d.gitDays >= d.days);
+  }
   check(values.length % 3 === 0 && values.length <= 3 * sharedTools.length);
   d.sources = [];
   while (values.length)

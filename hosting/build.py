@@ -29,7 +29,7 @@ def build(payload=None):
         else "Agent Yearbook · My year in AI development"
     )
     desc = (
-        "See Jon’s AI coding year across five tools and make your own."
+        "See Jon’s AI coding year across his tools and make your own."
         if payload
         else "Play this shared recap and create your own local Agent Yearbook."
     )
