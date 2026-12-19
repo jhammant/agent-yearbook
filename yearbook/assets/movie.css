@@ -1,0 +1,250 @@
+.movie {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 50px);
+  align-items: center;
+}
+.movie button,
+.movie a {
+  touch-action: manipulation;
+}
+.theatre {
+  background: var(--ink);
+  color: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 23px;
+  box-shadow: 6px 7px 0 var(--ink);
+  overflow: hidden;
+  display: block;
+  max-width: 100%;
+  width: min(100%, 51svh);
+  margin: auto;
+  align-self: center;
+}
+.screen {
+  display: block;
+  position: relative;
+  width: 100%;
+  border-radius: 0;
+  overflow: hidden;
+  aspect-ratio: 4/5;
+  background: #c8b5ff;
+}
+.screen canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.movie button.screen:disabled,
+.movie button.transport:disabled {
+  opacity: 1;
+}
+.screen > span {
+  position: absolute;
+  top: 52%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 19%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: var(--lime);
+  color: var(--ink);
+  border-radius: 100px;
+  border: 3px solid;
+  box-shadow: 3px 4px var(--ink);
+}
+.screen.showing > span {
+  display: none;
+}
+.screen:focus-visible {
+  outline: 4px solid var(--paper);
+  outline-offset: -7px;
+}
+.deck {
+  padding: 5px 14px 4px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.deck button {
+  min-height: 40px;
+  min-width: 24px;
+}
+.deck button:focus-visible {
+  outline-color: var(--lime);
+}
+.deck input {
+  accent-color: var(--lime);
+  min-width: 0;
+  flex: 1;
+}
+.deck output {
+  font-variant-numeric: tabular-nums;
+}
+.direct {
+  min-width: 0;
+}
+.direct h3,
+#contents .direct h3 {
+  font-size: clamp(25px, 2.7vw, 37px);
+  margin: 0 0 20px;
+}
+.cuts,
+.shareActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cuts button {
+  font-size: 14px;
+  padding: 7px 13px;
+  border: 1.6px solid;
+  border-radius: 60px;
+  white-space: normal;
+  text-align: center;
+}
+.cuts button[aria-pressed="true"],
+.cuts button:hover {
+  background: var(--lime);
+}
+.shareActions {
+  margin: 24px 0 10px;
+  gap: 11px;
+}
+.shareActions a,
+.shareActions button {
+  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.12;
+  font-weight: 780;
+  min-height: 45px;
+  border: 2px solid var(--ink);
+  border-radius: 30px;
+  padding: 10px 17px;
+  gap: 8px;
+  text-decoration: none;
+  white-space: normal;
+}
+.shareActions .saveFilm,
+.shareActions .shorten {
+  color: var(--paper);
+  background: var(--ink);
+}
+.shareActions a:hover,
+.shareActions button:hover {
+  background: var(--lime);
+  color: var(--ink);
+}
+.notice {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  margin-block: 8px;
+}
+.notice textarea {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+}
+.direct .disclosure {
+  font-size: 14px;
+  line-height: 1.35;
+  margin-top: 14px;
+  max-width: 54ch;
+}
+@media (max-width: 730px) {
+  .movie {
+    grid-template-columns: 1fr;
+    text-align: center;
+    gap: 25px;
+  }
+  .theatre {
+    width: min(85%, 38svh, 340px);
+  }
+  .deck {
+    gap: 7px;
+    padding: 3px 9px;
+    font-size: 13px;
+  }
+  .direct h3,
+  #contents .direct h3 {
+    font-size: 23px;
+    margin: 0 0 11px;
+  }
+  .cuts,
+  .shareActions {
+    justify-content: center;
+    gap: 7px;
+  }
+  .cuts button {
+    font-size: 13px;
+    padding: 5px 10px;
+  }
+  .shareActions {
+    margin-top: 14px;
+  }
+  .shareActions button,
+  .shareActions a {
+    font-size: 15px;
+    padding: 7px 12px;
+  }
+  .direct .disclosure {
+    margin-inline: auto;
+  }
+  .direct {
+    display: flex;
+    flex-direction: column;
+  }
+  .direct .cuts {
+    order: 1;
+    margin-top: 14px;
+  }
+  .direct .shareActions {
+    margin-top: 0;
+  }
+}
+.alternatives {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 25px;
+  align-items: center;
+}
+.alternatives a,
+.alternatives .under {
+  font-size: 15px;
+  font-weight: 700;
+}
+.filmChoice {
+  margin: 22px 0 16px;
+}
+.filmChoice p {
+  font-size: 14px;
+  margin-top: 12px;
+}
+#contents .shareLayout .ctaRow {
+  flex-direction: row;
+  gap: 12px;
+}
+#contents .shareLayout .ctaRow button {
+  font-size: 15px;
+  min-height: 43px;
+  padding-inline: 15px;
+}
+@media (max-width: 730px) {
+  .alternatives {
+    justify-content: center;
+  }
+  #contents .shareLayout .ctaRow button {
+    padding: 6px 10px;
+  }
+  #contents .shareLayout .ctaRow {
+    flex-wrap: wrap;
+  }
+}

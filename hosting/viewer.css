@@ -1,0 +1,213 @@
+body {
+  background: var(--paper);
+}
+main.page {
+  display: block;
+  width: min(1110px, 91vw);
+  margin: auto;
+}
+.page header {
+  padding: 25px 0;
+  justify-content: space-between;
+  border-bottom: 2.5px solid;
+}
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font:
+    800 30px Display,
+    sans-serif;
+  text-decoration: none;
+}
+.wordmark svg {
+  width: 43px;
+  transform: rotate(-7deg);
+}
+.page .pill {
+  font-size: 16px;
+  min-height: 44px;
+  padding: 10px 22px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 750;
+}
+#edition {
+  padding-block: clamp(28px, 5vh, 70px);
+}
+#edition h1 {
+  font-size: clamp(58px, 6.15vw, 94px);
+  margin: 15px 0 22px;
+  line-height: 0.91;
+}
+#edition .movie {
+  grid-template-columns: 0.97fr 1.05fr;
+}
+#edition .theatre {
+  width: min(100%, 57svh);
+}
+#edition h3 {
+  font:
+    680 clamp(19px, 1.65vw, 25px)/1.25 Body,
+    sans-serif;
+  letter-spacing: -0.025em;
+}
+.byline {
+  font-size: 17px;
+  font-weight: 770;
+}
+.captionLine {
+  margin: 0 0 13px;
+  font-weight: 700;
+}
+#make,
+aside {
+  padding: 52px 0 38px;
+  border-top: 2px solid;
+}
+#make {
+  display: grid;
+  grid-template-columns: 0.85fr 1.25fr;
+  gap: 6%;
+}
+.page h2 {
+  font-size: clamp(40px, 4.1vw, 69px);
+  margin: 10px 0 18px;
+}
+.page pre {
+  margin: 10px 0 17px;
+  padding: 22px;
+  border-radius: 19px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--ink);
+  color: var(--lime);
+  font-size: 16px;
+  line-height: 1.55;
+}
+#make > div {
+  min-width: 0;
+}
+.tools,
+.page footer {
+  display: flex;
+  align-items: center;
+  gap: 23px;
+  flex-wrap: wrap;
+  font-size: 16px;
+  font-weight: 720;
+}
+.tools {
+  margin-bottom: 15px;
+}
+.more {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4%;
+  margin-top: 35px;
+}
+.more a {
+  display: block;
+  line-height: 1.35;
+  text-decoration: none;
+  padding: 20px 0;
+  border-top: 7px solid var(--bg);
+}
+.more a:nth-child(2) {
+  border-color: #ff6849;
+}
+.more a:nth-child(3) {
+  border-color: #81dac0;
+}
+.more strong {
+  display: block;
+  font:
+    800 28px Display,
+    sans-serif;
+  margin-bottom: 9px;
+}
+.more a:hover strong {
+  text-decoration: underline;
+}
+.page footer {
+  border-top: 2px solid;
+  padding: 23px 0 38px;
+  justify-content: space-between;
+}
+details.totals {
+  margin-top: 36px;
+  padding-top: 22px;
+  border-top: 1px solid;
+}
+.totals summary {
+  cursor: pointer;
+  font-weight: 760;
+}
+.totals p {
+  margin-top: 15px;
+}
+.totals table {
+  margin: 14px 0;
+  width: 100%;
+}
+.totals td,
+.totals th {
+  background: var(--paper);
+  white-space: normal;
+}
+@media (max-width: 730px) {
+  .page header {
+    padding-block: 16px;
+    gap: 5px;
+  }
+  .page .pill {
+    font-size: 14px;
+    padding: 8px 14px;
+    min-height: 39px;
+  }
+  .wordmark {
+    font-size: clamp(16px, 5.1vw, 23px);
+    gap: 7px;
+  }
+  .wordmark svg {
+    width: 30px;
+  }
+  #edition .movie,
+  #make,
+  .more {
+    grid-template-columns: 1fr;
+  }
+  #edition .theatre {
+    width: min(96%, 47svh, 390px);
+  }
+  #edition h1 {
+    font-size: clamp(40px, 10vw, 68px);
+    margin: 5px 0 12px;
+  }
+  #edition h3 {
+    font-size: 18px;
+  }
+  #edition .captionLine {
+    font-size: 15px;
+  }
+  #make,
+  .more {
+    gap: 20px;
+  }
+  #make,
+  aside {
+    padding-block: 30px;
+  }
+  .tools {
+    gap: 15px;
+  }
+  .totals td,
+  .totals th {
+    font-size: 14px;
+    padding: 9px 4px;
+  }
+  .totals {
+    overflow: auto;
+  }
+}

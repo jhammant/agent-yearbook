@@ -112,6 +112,19 @@ def check(browser, path, dimensions, directory, *, is_demo):
             saved.value.save_as(card)
             assert card.read_bytes() != binary
             assert struct.unpack(">II", card.read_bytes()[16:24]) == (1080, 1350)
+    page.locator('#popup [data-action="video"]').click()
+    page.locator(".screen canvas").wait_for()
+    # Wait for image decoding before seeking. Reduced motion never autoplays.
+    page.wait_for_function("""()=>document.querySelector('.cuts button[aria-pressed]')""")
+    jumps = page.locator(".cuts button")
+    jumps.last.click()
+    assert float(page.locator(".movie input").input_value()) > (jumps.count() - 1) * 4
+    assert "/Y1" in page.locator(".alternatives a").get_attribute("href")
+    page.locator(".screen").click()
+    page.locator(".screen.showing").wait_for()
+    page.locator(".transport").click()
+    assert page.locator(".screen").get_attribute("aria-label") == "Play video"
+    assert page.evaluate("document.documentElement.scrollWidth") <= width + 1
     page.keyboard.press("Escape")
     assert not page.locator("#popup").is_visible()
     assert not errors, errors

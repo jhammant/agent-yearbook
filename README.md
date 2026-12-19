@@ -2,7 +2,7 @@
 
 **A year in review for your AI coding tools.** Turn local histories, chat exports and Git activity into one illustrated story you can play, swipe through and save. Runs on your computer with no API keys, telemetry or hosted dashboard.
 
-[**Play the demo**](https://jhammant.github.io/agent-yearbook/) · [Download the Python app](https://github.com/jhammant/agent-yearbook/releases/latest/download/agent-yearbook.pyz) · [How the numbers work](docs/counting.md)
+[**Watch Jon’s year**](https://yearbook.hammantlabs.com/JON2026) · [**Play the demo**](https://jhammant.github.io/agent-yearbook/) · [Download the Python app](https://github.com/jhammant/agent-yearbook/releases/latest/download/agent-yearbook.pyz) · [How the numbers work](docs/counting.md)
 
 [![Agent Yearbook demo cover with three illustrated terminals](docs/cover.png)](https://jhammant.github.io/agent-yearbook/)
 
@@ -11,7 +11,7 @@
 With [uv](https://docs.astral.sh/uv/) and Git installed, run this in a folder where you want to keep the report.
 
 ```bash
-uvx --python 3.14 --from git+https://github.com/jhammant/agent-yearbook@v1.0.0 agent-yearbook --open
+uvx --python 3.14 --from git+https://github.com/jhammant/agent-yearbook@v1.1.0 agent-yearbook --open
 ```
 
 Prefer a single download? Save [agent-yearbook.pyz](https://github.com/jhammant/agent-yearbook/releases/latest/download/agent-yearbook.pyz) and run it with Python 3.10 or newer. Python 3.14+ includes support for compressed Codex histories. Older interpreters can use the `zstd` command.
@@ -23,7 +23,7 @@ python3 agent-yearbook.pyz --open
 The default scan reads supported local histories for the current calendar year. Git and chat exports are opt-in. The resulting `yearbook-YEAR.html` works offline and includes its fonts, artwork and charts. Press **Space** to play or pause. Swipe, use the arrow keys or jump to any chapter.
 
 - **All stats** breaks down each source, the token coverage, cached input, model families, tool calls and missing data.
-- **Share** previews a 1080 × 1350 PNG. Choose highlights or your top AI tools, then save the image or copy the summary. Nothing is posted for you.
+- **Share → Video & interactive link** plays every available chapter as one animated film with original music. Save the whole video, copy a public link or make a shorter link. You can also save a 1080 × 1350 PNG or copy the highlights. [See the sharing guide](docs/sharing.md).
 - **Demo** uses fictional activity and reads no personal histories.
 
 ## Bring your stack
@@ -88,7 +88,7 @@ Token totals use provider-reported usage, including cache reads. A source withou
 
 Generation runs locally. Installation may download the program and Python. The app never needs a provider login or sends transcripts to a model. It drops prompt text, code, project names, file paths, raw tool and model identifiers, email addresses and session IDs from the output.
 
-**Keep HTML and JSON private.** They include activity dates, time patterns and tool totals. Share cards omit the daily history. Review the preview before publishing. [Privacy and security notes](SECURITY.md)
+**Keep HTML and JSON private.** They include activity dates, time patterns and tool totals. Review the preview before sharing. Public links include usage patterns and tool names. A short link stores a copy of the selected totals. [What is shared](docs/sharing.md). [Privacy and security notes](SECURITY.md)
 
 ## Develop
 

@@ -40,9 +40,8 @@ const voice =
           : peak < 21
             ? "Evening builder"
             : "Night owl";
-const repo = "https://github.com/jhammant/agent-yearbook";
-const install =
-  "uvx --python 3.14 --from git+" + repo + "@v1.0.0 agent-yearbook --open";
+const repo = yearbookRepo;
+const install = makeCommand;
 const slides = [];
 const stat = (value, label) =>
   `<div class="stat">${value}<small>${label}</small></div>`;
@@ -137,7 +136,7 @@ add(
   "Cover",
   lavender,
   `<h1>Your year<br>in agents.</h1>${lede(intro)}
-  <div class="ctaRow">${btn("start", "Play my year", "play")}${demo ? btn("install", "Make yours", "", "under") : ""}</div>`,
+  <div class="ctaRow">${btn("start", "Play my year", "play")}${demo ? btn("install", "Make yours", "", "under") : btn("video", "Video & link", "", "under")}</div>`,
   crew(year),
   "cover",
 );
@@ -289,9 +288,9 @@ add(
     lede(
       demo
         ? "Ready for your own recap? Run Agent Yearbook on your computer."
-        : "Keep a copy of the highlights. The card leaves out names, paths and prompts.",
+        : "Keep a copy of the highlights. Choose a video, an interactive link or a share card.",
     ) +
-    `<div class="ctaRow">${demo ? btn("install", "Make yours", "right") : btn("share", "Save my card", "download")}
+    `<div class="ctaRow">${demo ? btn("install", "Make yours", "right") : btn("video", "Video & link", "share")}
     ${btn("restart", "Replay", "replay", "under")}</div>`,
   '<canvas id="finalCard" width="1080" height="1350" role="img" aria-label="Year highlights"></canvas>',
   "final",
@@ -683,24 +682,42 @@ async function drawCard(canvas, style = "highlights") {
   text("github.com/jhammant/agent-yearbook", 66, 1310, 930, 32, 750, "Body");
 }
 
-let ready;
+let ready, activeMovie;
+function stopMovie() {
+  activeMovie?.dispose();
+  activeMovie = null;
+}
+$("popup").addEventListener("close", stopMovie);
 function modal(type) {
   pause();
+  stopMovie();
   const box = $("popup");
   box.classList.toggle("compact", type === "install");
   $("modalTitle").textContent = {
     stats: `${year} in numbers`,
     share: "Share your year",
+    video: "Video & interactive link",
     install: "Make your yearbook",
   }[type];
   if (type === "stats") $("contents").innerHTML = overview();
+  if (type === "video") {
+    const d = recapOf(report);
+    $("contents").innerHTML =
+      movieMarkup(d) +
+      '<div class="alternatives">' +
+      btn("share", "Share a PNG or text", "", "under") +
+      '<a target="_blank" rel="noreferrer noopener" href="' +
+      recapLink(d) +
+      '#shorten">Preview online &amp; make a short link ↗</a></div>';
+    activeMovie = mountMovie($("contents"), d);
+  }
   if (type === "share") {
     cardStyle = "highlights";
     $("contents").innerHTML = `<div class="shareLayout">
       <canvas id="preview" width="1080" height="1350" aria-label="Share card" role="img"></canvas>
       <div>${topTools.length ? '<div class="switch" role="group" aria-label="Card style"><button data-action="highlights" aria-pressed="true">Highlights</button><button data-action="lineup" aria-pressed="false">AI tools</button></div>' : "<h3>Just the highlights.</h3>"}
       <p>${demo ? "This preview uses fictional data. " : ""}The card leaves out prompts, file paths, project names and daily activity.</p>
-      <p>Nothing is posted. You choose where it goes.</p>
+      <div class="filmChoice">${btn("video", "Video & interactive link", "play", "pill")}<p>Play or download all ${filmChapters(recapOf(report)).length} chapters, or share an interactive version.</p></div>
       <div class="ctaRow">${btn("png", "Download PNG", "download")}${btn("copy", "Copy summary", "copy", "border")}</div>
       <div id="toast" role="status"></div></div></div>`;
     ready = drawCard($("preview"));
@@ -756,7 +773,7 @@ document.addEventListener("click", async (e) => {
   }
   const action = b.dataset.action;
   if (action === "start" || action === "restart") go(1, true);
-  if (["stats", "share", "install"].includes(action)) modal(action);
+  if (["stats", "share", "install", "video"].includes(action)) modal(action);
   if (action === "sessions" || action === "tokens") {
     pause();
     rankingMode = action;

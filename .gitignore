@@ -16,3 +16,6 @@ yearbook-*.html
 yearbook-*.json
 *.png
 !docs/*.png
+
+*.mp4
+*.webm

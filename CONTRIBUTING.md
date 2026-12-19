@@ -36,3 +36,9 @@ For WebKit, run `python -m playwright install webkit` followed by `python script
 5. Run the suite. Keep the CLI usable without an account, a telemetry endpoint, a running browser or a package install.
 
 Use Conventional Commits and focused pull requests. Describe what was verified, including any client versions you could only test with simulated data.
+
+## Video and sharing
+
+The full browser suite covers the offline movie controls. Run with Node.js installed to exercise the compact link codec in the Python suite. Keep the tool list in `yearbook/assets/recap.js` append-only. Existing links refer to tools by number. A new wire format needs a separate version marker and a decoder for older links.
+
+`hosting/build.py` produces the generic browser viewer. `hosting/prepare.py` packages the optional Lambda infrastructure with the same validator. The release package only includes the offline app. [Hosting notes](hosting/README.md)

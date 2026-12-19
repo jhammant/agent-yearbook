@@ -19,9 +19,15 @@ def font(name):
 
 
 def render(report):
-    js = read("art.js") + "\n" + read("story.js")
+    js = "\n".join(
+        read(name + ".js") for name in ("art", "recap", "film", "score", "player", "story")
+    )
     digest = base64.b64encode(hashlib.sha256(js.encode("utf-8")).digest()).decode("ascii")
-    css = read("style.css").replace("$BRICOLAGE", font("bricolage")).replace("$DM", font("dm"))
+    css = (
+        (read("style.css") + read("movie.css"))
+        .replace("$BRICOLAGE", font("bricolage"))
+        .replace("$DM", font("dm"))
+    )
     serialized = json.dumps(report, ensure_ascii=True, separators=(",", ":")).replace(
         "<", "\\u003c"
     )

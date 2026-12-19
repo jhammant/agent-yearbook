@@ -1,0 +1,209 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Agent Yearbook viewer. Two HTML shells and optional short codes.
+Parameters:
+  Host:
+    Type: String
+    Default: yearbook.hammantlabs.com
+  Certificate:
+    Type: String
+  Zone:
+    Type: AWS::Route53::HostedZone::Id
+  PublishDns:
+    Type: String
+    AllowedValues: ['yes','no']
+    Default: 'no'
+Conditions:
+  Ready: !Equals [!Ref PublishDns,'yes']
+Resources:
+  Assets:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
+  Links:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      OnDemandThroughput:
+        MaxReadRequestUnits: 200
+        MaxWriteRequestUnits: 15
+      AttributeDefinitions: [{AttributeName: id, AttributeType: S}]
+      KeySchema: [{AttributeName: id, KeyType: HASH}]
+  ViewerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: readViewer
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource:
+                  - !Sub '${Assets.Arn}/site/index.html'
+                  - !Sub '${Assets.Arn}/site/shared.html'
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem]
+                Resource: !GetAtt Links.Arn
+  Viewer:
+    Type: AWS::Lambda::Function
+    Properties:
+      Runtime: nodejs22.x
+      Handler: index.handler
+      Architectures: [arm64]
+      MemorySize: 256
+      Timeout: 8
+      Role: !GetAtt ViewerRole.Arn
+      Environment:
+        Variables:
+          BUCKET: !Ref Assets
+          SITE: !Ref Host
+          TABLE: !Ref Links
+      Code:
+        ZipFile: |
+%%HANDLER%%
+  Endpoint:
+    Type: AWS::Lambda::Url
+    Properties:
+      AuthType: AWS_IAM
+      TargetFunctionArn: !GetAtt Viewer.Arn
+  LambdaAccess:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub '${AWS::StackName}-viewer'
+        OriginAccessControlOriginType: lambda
+        SigningBehavior: always
+        SigningProtocol: sigv4
+  MediaAccess:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub '${AWS::StackName}-assets'
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+  Route:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub '${AWS::StackName}-router'
+      AutoPublish: true
+      FunctionConfig:
+        Comment: Remove individual codes before cache lookup. Keep the original URL in the browser.
+        Runtime: cloudfront-js-2.0
+      FunctionCode: |
+        function handler(event) {
+          var req = event.request;
+          if (/^\/(JON2026\/?|index\.html)?$/i.test(req.uri)) req.uri = "/index.html";
+          else if (/^\/S[A-Za-z0-9_-]{12}\/?$/.test(req.uri)) req.uri=req.uri.slice(0,14);
+          else if (/^\/Y1[a-zA-Z0-9_-]{8,1200}\/?$/.test(req.uri)) req.uri = "/shared.html";
+          else return {statusCode:404,statusDescription:"Not Found",headers:{"content-type":{value:"text/html; charset=utf-8"},"referrer-policy":{value:"no-referrer"}},body:{encoding:"text",data:'<title>Agent Yearbook</title><h1>Incomplete share link</h1><p>Ask for the full link or <a href="/">make your own yearbook</a>.</p>'}};
+          return req;
+        }
+  Edge:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        Aliases: [!Ref Host]
+        Comment: Agent Yearbook
+        ViewerCertificate:
+          AcmCertificateArn: !Ref Certificate
+          SslSupportMethod: sni-only
+          MinimumProtocolVersion: TLSv1.2_2021
+        Origins:
+          - Id: html
+            DomainName: !Select [2, !Split ["/", !GetAtt Endpoint.FunctionUrl]]
+            OriginAccessControlId: !Ref LambdaAccess
+            CustomOriginConfig:
+              OriginProtocolPolicy: https-only
+              OriginSSLProtocols: [TLSv1.2]
+          - Id: media
+            DomainName: !GetAtt Assets.RegionalDomainName
+            OriginAccessControlId: !Ref MediaAccess
+            S3OriginConfig: { OriginAccessIdentity: '' }
+        DefaultCacheBehavior:
+          TargetOriginId: html
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD]
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          FunctionAssociations:
+            - EventType: viewer-request
+              FunctionARN: !GetAtt Route.FunctionARN
+        CacheBehaviors:
+          - PathPattern: /api/links
+            TargetOriginId: html
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
+          - PathPattern: /media/*
+            TargetOriginId: media
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD]
+            Compress: true
+            CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+  UrlInvoke:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt Viewer.Arn
+      Action: lambda:InvokeFunctionUrl
+      FunctionUrlAuthType: AWS_IAM
+      Principal: cloudfront.amazonaws.com
+      SourceArn: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${Edge}'
+  FunctionInvoke:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt Viewer.Arn
+      Action: lambda:InvokeFunction
+      InvokedViaFunctionUrl: true
+      Principal: cloudfront.amazonaws.com
+      SourceArn: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${Edge}'
+  MediaPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Assets
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: cloudfront.amazonaws.com}
+            Action: s3:GetObject
+            Resource: !Sub '${Assets.Arn}/media/*'
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${Edge}'
+  Records:
+    Type: AWS::Route53::RecordSetGroup
+    Condition: Ready
+    Properties:
+      HostedZoneId: !Ref Zone
+      RecordSets:
+        - Name: !Ref Host
+          Type: A
+          AliasTarget: { DNSName: !GetAtt Edge.DomainName, HostedZoneId: Z2FDTNDATAQYW2 }
+        - Name: !Ref Host
+          Type: AAAA
+          AliasTarget: { DNSName: !GetAtt Edge.DomainName, HostedZoneId: Z2FDTNDATAQYW2 }
+Outputs:
+  Bucket: { Value: !Ref Assets }
+  Distribution: { Value: !Ref Edge }
+  Domain: { Value: !GetAtt Edge.DomainName }
